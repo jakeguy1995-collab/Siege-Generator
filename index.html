@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege loadout randomiser</title>
+<meta name="description" content="Random Rainbow Six Siege operator, weapons, gadget and attachments generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#17212b; --panel:#1f2c39; --line:#33465a; --text:#e8edf2; --muted:#93a4b5;
+  --atk:#f0a63a; --def:#5aa9e6; --accent:var(--atk);
+  --head:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body.def{--accent:var(--def)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:400 16px/1.5 var(--body);min-height:100vh;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:48px 48px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 20%,transparent 0,var(--bg) 75%);pointer-events:none}
+main{position:relative;max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font:800 clamp(34px,8vw,56px)/1 var(--head);margin:0 0 6px;letter-spacing:.01em}
+.sub{color:var(--muted);margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{background:none;border:0;color:var(--muted);font:600 16px var(--head);padding:8px 16px;cursor:pointer;letter-spacing:.03em}
+.seg button[aria-pressed=true]{background:var(--accent);color:#14181c}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.go{flex:1 1 200px;background:var(--accent);color:#14181c;border:0;border-radius:6px;font:800 22px var(--head);letter-spacing:.04em;padding:11px 18px;cursor:pointer}
+.go:active{transform:translateY(1px)}
+.dossier{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:4px;padding:20px 20px 8px}
+.opline{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.side{color:var(--accent);font:600 18px var(--head);letter-spacing:.04em}
+.opname{font:800 clamp(52px,16vw,104px)/.92 var(--head);margin:2px 0 14px;word-break:break-word}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.lab{color:var(--muted);font-size:14px}
+.val{font:600 28px/1.1 var(--head);letter-spacing:.01em}
+.att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;grid-column:1/-1}
+.att span{border:1px solid var(--line);border-radius:3px;padding:2px 9px;font-size:14px;color:var(--text)}
+.att span i{font-style:normal;color:var(--muted);margin-right:5px}
+.re{background:none;border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:4px 10px;cursor:pointer;font-size:14px}
+.re:hover{color:var(--text);border-color:var(--accent)}
+.tools{display:flex;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.tools .re{padding:7px 14px}
+.flash{animation:fl .28s ease-out}
+@keyframes fl{from{opacity:.25}to{opacity:1}}
+h2{font:600 22px var(--head);margin:34px 0 8px;letter-spacing:.02em}
+ol{margin:0;padding:0;list-style:none}
+li{padding:8px 0;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+li b{color:var(--text);font-weight:500}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+</head>
+<body class="atk">
+<main>
+  <h1>Siege loadout randomiser</h1>
+  <p class="sub">Roll an operator, weapons, gadget and attachments. Press space to roll again.</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Side">
+      <button data-side="any" aria-pressed="true">Any</button>
+      <button data-side="A" aria-pressed="false">Attackers</button>
+      <button data-side="D" aria-pressed="false">Defenders</button>
+    </div>
+    <button class="go" id="go">Roll loadout</button>
+  </div>
+
+  <section class="dossier" id="card" aria-live="polite"></section>
+  <div class="tools">
+    <button class="re" id="copy">Copy loadout</button>
+  </div>
+
+  <h2>Recent rolls</h2>
+  <ol id="hist"></ol>
+
+  <footer>Fan-made tool, not affiliated with Ubisoft. Operators and weapons change with each season: edit the OPERATORS list in this file to keep it current.</footer>
+</main>
+
+<script>
+/* Edit this list to add or update operators. Format:
+   Side (A/D) | Name | Primary weapons | Secondary weapons | Gadgets */
+const OPERATORS = `
+A|Sledge|L85A2,M590A1|P226 Mk 25,SMG-11|Frag Grenade,Stun Grenade
+A|Thatcher|AR33,L85A2,6P41|P226 Mk 25|Breach Charge,Claymore
+A|Ash|R4-C,G36C|5.7 USG,M45 MEUSOC|Breach Charge,Claymore
+A|Thermite|556XI,M1014|5.7 USG,M45 MEUSOC|Smoke Grenade,Stun Grenade
+A|Twitch|F2,417,SG-CQB|P9,LFP586|Smoke Grenade,Claymore
+A|Montagne|Le Roc Shield|P9,LFP586|Hard Breach Charge,Smoke Grenade
+A|Glaz|OTs-03|PMM,GSh-18|Frag Grenade,Smoke Grenade
+A|Fuze|AK-12,6P41,Ballistic Shield|PMM,GSh-18|Breach Charge,Stun Grenade
+A|Blitz|G52 Tactical Shield|P12|Smoke Grenade,Stun Grenade
+A|IQ|AUG A2,552 Commando,G8A1|P12|Breach Charge,Claymore
+A|Buck|C8-SFW,CAMRS|MK1 9mm|Frag Grenade,Stun Grenade
+A|Blackbeard|MK17 CQB,SR-25|D-50|Smoke Grenade,Stun Grenade
+A|Capitão|PARA-308,M249|PRB92,Gonne-6|Claymore,Smoke Grenade
+A|Hibana|Type-89,SuperNova|P229,Bearing 9|Stun Grenade,Breach Charge
+A|Jackal|C7E,PDW9,ITA12L|USP40,ITA12S|Stun Grenade,Claymore
+A|Ying|T-95 LSW,SIX12|Q-929|Smoke Grenade,Breach Charge
+A|Zofia|LMG-E,M762|RG15|Impact Grenade,Breach Charge
+A|Dokkaebi|Mk 14 EBR,BOSG.12.2|SMG-12,Gonne-6|Smoke Grenade,Impact EMP Grenade
+A|Lion|V308,417,SG-CQB|P9,LFP586|Stun Grenade,Breach Charge
+A|Finka|Spear .308,6P41,SASG-12|PMM,GSh-18|Frag Grenade,Breach Charge
+A|Maverick|M4,AR-15.50|1911 TACOPS|Stun Grenade,Claymore
+A|Nomad|AK-74M,ARX200|.44 Vendetta|Stun Grenade,Breach Charge
+A|Gridlock|F90,M249 SAW|Super Shorty,SDP 9mm|Frag Grenade,Impact Grenade
+A|Nokk|FMG-9,SIX12 SD|D-40,5.7 USG|Frag Grenade,Impact Grenade
+A|Amaru|G8A1,SuperNova|SMG-11|Stun Grenade,Breach Charge
+A|Kali|CSRX 300|C75 Auto,SPSMG9|Claymore,Breach Charge
+A|Iana|ARX200,G36C|Gemini Replicator,MK1 9mm|Smoke Grenade,Impact Grenade
+A|Ace|AK-12,M1014|P9,Keratos .357|Claymore,Breach Charge
+A|Zero|SC3000K,MP7|5.7 USG,ITA12S|Claymore,Stun Grenade
+A|Flores|AR33,SR-25|GSh-18|Claymore,Stun Grenade
+A|Osa|PDW9,556XI|PMM|Smoke Grenade,Claymore
+A|Sens|POF-9,417|5.7 USG,SDP 9mm|Smoke Grenade,Claymore
+A|Grim|SG-CQB,552 Commando|P229,SDP 9mm|Smoke Grenade,Claymore
+A|Brava|PARA-308,CAMRS|USP40,Super Shorty|Smoke Grenade,Claymore
+A|Ram|R4-C,LMG-E|Keratos .357,MK1 9mm|Stun Grenade,Smoke Grenade
+D|Smoke|FMG-9,M590A1|P226 Mk 25,SMG-11|Barbed Wire,Impact Grenade
+D|Mute|MP5K,M590A1|P226 Mk 25,SMG-11|Barbed Wire,Nitro Cell
+D|Castle|UMP45,M1014|5.7 USG,Super Shorty|Proximity Alarm,Nitro Cell
+D|Pulse|UMP45,M1014|5.7 USG|Impact Grenade,Nitro Cell
+D|Doc|MP5,P90,SG-CQB|P9,LFP586|Barbed Wire,Impact Grenade
+D|Rook|MP5,P90,SG-CQB|P9,LFP586|Impact Grenade,Nitro Cell
+D|Kapkan|9x19VSN,SASG-12|PMM,GSh-18|Barbed Wire,Impact Grenade
+D|Tachanka|DP27,9x19VSN|GSh-18,PMM|Barbed Wire,Deployable Shield
+D|Jäger|416-C,M870|P12|Barbed Wire,Impact Grenade
+D|Bandit|MP7,M870|P12|Barbed Wire,Nitro Cell
+D|Frost|9mm C1,Super 90|MK1 9mm,ITA12S|Barbed Wire,Impact Grenade
+D|Valkyrie|MPX,SPAS-12|D-50|Impact Grenade,Nitro Cell
+D|Caveira|M12,SPAS-15|Luison,ITA12S|Impact Grenade,Proximity Alarm
+D|Echo|MP5SD,SuperNova|Bearing 9|Impact Grenade,Proximity Alarm
+D|Mira|Vector .45 ACP,ITA12L|USP40|Proximity Alarm,Nitro Cell
+D|Lesion|SIX12 SD,T-5 SMG|Q-929|Impact Grenade,Proximity Alarm
+D|Ela|Scorpion EVO 3 A1,FO-12|RG15,Five-seveN|Barbed Wire,Impact Grenade
+D|Vigil|K1A,BOSG.12.2|C75 Auto,SMG-12|Impact Grenade,Proximity Alarm
+D|Maestro|ALDA 5.56,ACS12|Bailiff 410|Barbed Wire,Impact Grenade
+D|Alibi|Mx4 Storm,ACS12|Keratos .357,Bailiff 410|Impact Grenade,Proximity Alarm
+D|Kaid|AUG A3,TCSG12|LFP586|Barbed Wire,Nitro Cell
+D|Mozzie|Commando 9,P10 RONI|SDP 9mm|Nitro Cell,Impact Grenade
+D|Warden|MPX,M590A1|P9,SMG-12|Impact Grenade,Nitro Cell
+D|Goyo|Vulcan Shotgun|P229,Bailiff 410|Impact Grenade,Nitro Cell
+D|Wamai|AUG A2,MP5K|P12|Impact Grenade,Proximity Alarm
+D|Oryx|T-5 SMG,SPAS-12|Bearing 9|Impact Grenade,Proximity Alarm
+D|Melusi|MP5,Super Shorty|P9|Barbed Wire,Nitro Cell
+D|Aruni|P10 RONI,Mk 14 EBR|PRB92|Nitro Cell,Barbed Wire
+D|Thorn|UZK50GI,M870|1911 TACOPS,Super Shorty|Barbed Wire,Impact Grenade
+`.trim().split("\n").map(l=>{const p=l.split("|");
+  return {side:p[0],name:p[1],prim:p[2].split(","),sec:p[3].split(","),gad:p[4].split(",")}});
+
+/* Weapons with no attachment choices, and shotguns (no grips) */
+const NO_ATT = new Set(["Le Roc Shield","G52 Tactical Shield","Ballistic Shield","CSRX 300","Vulcan Shotgun"]);
+const SHOTGUNS = new Set(["M590A1","M1014","SG-CQB","SIX12","SIX12 SD","SuperNova","SASG-12","Super 90","M870","SPAS-12","SPAS-15","ACS12","BOSG.12.2","ITA12L","FO-12","TCSG12"]);
+
+const SIGHTS  = ["Iron sights","Reflex A","Reflex B","Reflex C","Holo A","Holo B","Holo C","Holo D","Telescopic A (1.5x)","Telescopic B (2.0x)","Telescopic C (2.5x)"];
+const BARRELS = ["Flash hider","Compensator","Muzzle brake","Extended barrel","Suppressor"];
+const GRIPS   = ["Vertical grip","Angled grip","No grip"];
+const SG_BARR = ["Flash hider","Compensator","Muzzle brake"];
+const HG_BARR = ["Flash hider","Compensator","Suppressor","No barrel attachment"];
+const UNDER   = ["Laser","No laser"];
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+function attachments(weapon, isPrimary){
+  if (isPrimary){
+    if (NO_ATT.has(weapon)) return [];
+    if (SHOTGUNS.has(weapon)) return [["Sight",pick(SIGHTS.slice(0,5))],["Barrel",pick(SG_BARR)]];
+    return [["Sight",pick(SIGHTS)],["Barrel",pick(BARRELS)],["Grip",pick(GRIPS)]];
+  }
+  return [["Barrel",pick(HG_BARR)],["Underbarrel",pick(UNDER)]];
+}
+
+let side = "any", cur = null, history = [];
+
+function roll(){
+  const pool = OPERATORS.filter(o => side==="any" || o.side===side);
+  const op = pick(pool);
+  const prim = pick(op.prim), sec = pick(op.sec);
+  cur = {op, prim, sec, gad:pick(op.gad), pAtt:attachments(prim,true), sAtt:attachments(sec,false)};
+  history.unshift(cur); history = history.slice(0,8);
+  render(true);
+}
+
+function reroll(part){
+  const op = cur.op;
+  if (part==="prim"){ cur.prim = pick(op.prim); cur.pAtt = attachments(cur.prim,true); }
+  if (part==="sec"){ cur.sec = pick(op.sec); cur.sAtt = attachments(cur.sec,false); }
+  if (part==="gad"){ cur.gad = pick(op.gad); }
+  if (part==="pAtt"){ cur.pAtt = attachments(cur.prim,true); }
+  if (part==="sAtt"){ cur.sAtt = attachments(cur.sec,false); }
+  history[0] = cur;
+  render(false);
+}
+
+const chips = a => a.length
+  ? `<div class="att">${a.map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join("")}</div>` : "";
+
+function row(label, val, part, att, attPart){
+  return `<div class="row"><div><div class="lab">${label}</div><div class="val">${val}</div></div>
+    <button class="re" data-re="${part}" aria-label="Reroll ${label.toLowerCase()}">Reroll</button>
+    ${att!==undefined ? chips(att) : ""}</div>`;
+}
+
+function render(animate){
+  document.body.classList.toggle("def", cur.op.side==="D");
+  const el = document.getElementById("card");
+  el.innerHTML = `
+    <div class="opline"><span class="side">${cur.op.side==="A"?"Attacker":"Defender"}</span></div>
+    <div class="opname">${cur.op.name}</div>
+    ${row("Primary weapon", cur.prim, "prim", cur.pAtt)}
+    ${row("Secondary weapon", cur.sec, "sec", cur.sAtt)}
+    ${row("Gadget", cur.gad, "gad")}`;
+  if (animate){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+  const h = document.getElementById("hist");
+  h.innerHTML = history.map(r=>`<li><b>${r.op.name}</b> with ${r.prim} and ${r.sec}, ${r.gad}</li>`).join("");
+}
+
+function asText(){
+  const f = a => a.map(x=>x[1]).join(", ");
+  return `${cur.op.name} (${cur.op.side==="A"?"Attacker":"Defender"})\n`+
+    `Primary: ${cur.prim}${cur.pAtt.length?" ["+f(cur.pAtt)+"]":""}\n`+
+    `Secondary: ${cur.sec} [${f(cur.sAtt)}]\nGadget: ${cur.gad}`;
+}
+
+document.getElementById("go").addEventListener("click", roll);
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{
+  side = b.dataset.side;
+  document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  roll();
+}));
+document.getElementById("card").addEventListener("click",e=>{
+  const b = e.target.closest("[data-re]"); if (b) reroll(b.dataset.re);
+});
+document.getElementById("copy").addEventListener("click",e=>{
+  const btn = e.currentTarget;
+  const done = () => { btn.textContent="Copied"; setTimeout(()=>btn.textContent="Copy loadout",1400); };
+  try { navigator.clipboard.writeText(asText()).then(done,()=>{}); } catch(_) {}
+});
+document.addEventListener("keydown",e=>{
+  if (e.code==="Space" && !/BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); roll(); }
+});
+roll();
+</script>
+</body>
+</html>
